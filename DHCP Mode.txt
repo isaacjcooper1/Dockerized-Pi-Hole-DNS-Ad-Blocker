@@ -1,0 +1,12 @@
+services:
+  pihole:
+    network_mode: "host"
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - DNSMASQ_LISTENING=all
+      - FTLCONF_LOCAL_IPV4=192.168.1.10
+    volumes:
+      - ${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: unless-stopped

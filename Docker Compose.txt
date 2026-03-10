@@ -1,0 +1,49 @@
+version: "3.9"
+
+name: dns-stack
+services:
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    hostname: pihole
+    environment:
+      - TZ=${TZ}
+      - WEBPASSWORD=${PIHOLE_PASSWORD}
+      # If using Unbound inside the stack, set upstream to 127.0.0.1#5335 after first run or via PIHOLE_DNS_
+      # - PIHOLE_DNS_=127.0.0.1#5335
+      - DNSMASQ_LISTENING=all
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_IP}  # set to host IP (bridge) or macvlan IP
+    volumes:
+      - ${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "80:80/tcp"
+    networks:
+      - dns-net
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN  # needed for DHCP mode
+    # For DHCP mode on bridge, consider:
+    # network_mode: "host"
+    # and remove the explicit ports above. Host mode eases DHCP broadcasting.
+
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound
+    hostname: unbound
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_ROOT}/unbound:/opt/unbound/etc/unbound
+    networks:
+      - dns-net
+    restart: unless-stopped
+    # Default listens on 5335 in this image; Pi-hole forwards to 127.0.0.1#5335 (when on same network namespace)
+
+networks:
+  dns-net:
+    name: dns-net
+    driver: bridge

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CONFIG_ROOT="/srv/docker"
+
+# Create persistent config directories
+sudo mkdir -p "${CONFIG_ROOT}/pihole/etc-pihole"
+sudo mkdir -p "${CONFIG_ROOT}/pihole/etc-dnsmasq.d"
+sudo mkdir -p "${CONFIG_ROOT}/unbound"
+
+# Sensible ownership/perms (adjust user/group as you prefer)
+sudo chown -R root:root "${CONFIG_ROOT}/pihole" "${CONFIG_ROOT}/unbound"
+sudo find "${CONFIG_ROOT}/pihole" -type d -exec chmod 755 {} \;
+sudo find "${CONFIG_ROOT}/pihole" -type f -exec chmod 644 {} \;
+
+echo "If using Ubuntu with systemd-resolved on port 53, run the following:"
+cat << 'EOF'
+sudo sed -i 's/^#?DNSStubListener=.*/DNSStubListener=no/' /etc/systemd/resolved.conf
+# Point resolv.conf to systemd-resolved or directly to a known resolver temporarily:
+sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+sudo systemctl restart systemd-resolved
+sudo systemctl status systemd-resolved --no-pager
+EOF
+
+echo "Then start the stack: docker compose up -d"

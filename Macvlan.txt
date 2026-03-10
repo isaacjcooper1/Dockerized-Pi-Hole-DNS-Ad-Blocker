@@ -1,0 +1,20 @@
+# Replace the networks section and service networks:
+networks:
+  dns-macvlan:
+    external: true
+    name: dns-macvlan
+
+services:
+  pihole:
+    networks:
+      dns-macvlan:
+        ipv4_address: 192.168.1.53
+    environment:
+      - FTLCONF_LOCAL_IPV4=192.168.1.53
+    ports: []  # not needed, Pi-hole has its own IP
+
+  unbound:
+    # Keep on bridge or also on macvlan. If on bridge, use network connectivity patterns to reach it.
+    networks:
+      dns-macvlan:
+        ipv4_address: 192.168.1.54
